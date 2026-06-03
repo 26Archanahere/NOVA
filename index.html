@@ -82,13 +82,27 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-avatar"><path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z"/><path d="M12 6v12"/><path d="M8 10h8"/></svg>
                             </div>
                             <div class="msg-bubble">
-                                <p>Welcome to <strong>NOVA</strong>. Type a message below, or press the microphone button or <code>Spacebar</code> to start speaking.</p>
+                                <p>Hello! I'm NOVA, your AI assistant.<br>How can I help you today?</p>
                             </div>
                         </div>
                     </div>
 
                     <form id="chat-input-form" class="chat-input-form" autocomplete="off">
+                        <div id="image-preview" class="image-preview hidden">
+                            <img id="image-preview-thumb" alt="Selected upload preview">
+                            <div class="image-preview-meta">
+                                <span id="image-preview-name">Selected image</span>
+                                <small>Ask NOVA about this photo</small>
+                            </div>
+                            <button id="remove-image-btn" type="button" class="icon-btn-secondary" title="Remove image">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
                         <div class="chat-input-shell">
+                            <input id="image-upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                            <button id="image-upload-btn" type="button" class="attach-btn" title="Upload photo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="icon-sm"><path d="M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 1 1-2.83-2.83l8.49-8.48"/></svg>
+                            </button>
                             <input id="chat-input" type="text" placeholder="Message NOVA..." aria-label="Message NOVA">
                             <button id="chat-send-btn" type="submit" class="send-btn" title="Send message">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="icon-sm"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
@@ -111,11 +125,26 @@
             <section class="assistant-section">
                 <!-- Visualizer Wrapper -->
                 <div class="visualizer-wrapper">
-                    <!-- Rotating outer planetary rings -->
-                    <div class="visualizer-ring ring-1"></div>
-                    <div class="visualizer-ring ring-2"></div>
+                    <div class="hud-column-line line-left"></div>
+                    <div class="hud-column-line line-right"></div>
+                    <div class="robot-speech-bubble">
+                        <p>Hello! <span aria-hidden="true">👋</span><br>I'm NOVA, your AI assistant.<br>How can I help you today?</p>
+                    </div>
+                    <div class="robot-platform" aria-hidden="true"></div>
+                    <img class="nova-robot" src="assets/nova-robot.svg" alt="NOVA robot assistant">
+                    <div class="robot-face-activity" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <div class="robot-lips" aria-hidden="true">
+                        <span class="lip upper-lip"></span>
+                        <span class="lip lower-lip"></span>
+                    </div>
+                    <div class="robot-listen-aura" aria-hidden="true"></div>
                     
-                    <!-- The Interactive Orb -->
+                    <!-- The Interactive Orb / Robot Core -->
                     <div id="assistant-orb" class="assistant-orb state-idle">
                         <!-- Shifting Fluid Meshes Inside the Orb -->
                         <div class="orb-layer orb-bg"></div>
@@ -151,7 +180,7 @@
                     <p id="assistant-instruction" class="status-description">Click the orb or press Spacebar to start</p>
                     
                     <div class="action-row">
-                        <button id="mic-trigger-btn" class="action-btn circle-btn main-action" title="Start Listening (Spacebar)">
+                        <button id="mic-trigger-btn" class="action-btn circle-btn main-action mic-button" title="Start Listening (Spacebar)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-icon"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
                         </button>
                         
@@ -181,7 +210,15 @@
                 <div class="modal-body">
                     <!-- API Configurations -->
                     <div class="settings-group">
-                        <label class="group-title">Gemini API Configuration</label>
+                        <label class="group-title">AI API Configuration</label>
+                        <div class="input-wrapper">
+                            <label for="provider-select">AI Provider</label>
+                            <select id="provider-select">
+                                <option value="gemini" selected>Google Gemini</option>
+                                <option value="groq">Groq</option>
+                            </select>
+                        </div>
+
                         <div class="input-wrapper">
                             <label for="api-key-input">Gemini API Key</label>
                             <div class="password-field">
@@ -201,11 +238,82 @@
                                 <option value="gemini-1.5-flash">Gemini 1.5 Flash (Legacy)</option>
                             </select>
                         </div>
+
+                        <div class="input-wrapper">
+                            <label for="groq-api-key-input">Groq API Key</label>
+                            <div class="password-field">
+                                <input type="password" id="groq-api-key-input" placeholder="Enter your Groq API key..." autocomplete="off">
+                                <button type="button" id="toggle-groq-key-visibility" class="inner-icon-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                            <span class="input-hint">Your key is stored locally in this browser. Get one from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.</span>
+                        </div>
+
+                        <div class="input-wrapper">
+                            <label for="groq-model-select">Groq AI Model</label>
+                            <select id="groq-model-select">
+                                <option value="llama-3.3-70b-versatile" selected>Llama 3.3 70B Versatile (Default)</option>
+                                <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant (Fast)</option>
+                                <option value="meta-llama/llama-4-scout-17b-16e-instruct">Llama 4 Scout Vision (Photos)</option>
+                            </select>
+                        </div>
                     </div>
 
                     <!-- Voice Settings -->
                     <div class="settings-group">
                         <label class="group-title">Voice Synthesis Configuration</label>
+
+                        <div class="input-wrapper">
+                            <label for="language-select">Speech Language</label>
+                            <select id="language-select">
+                                <option value="en-US" selected>English (US)</option>
+                                <option value="en-IN">English (India)</option>
+                                <option value="en-GB">English (UK)</option>
+                                <option value="hi-IN">Hindi (India)</option>
+                                <option value="ml-IN">Malayalam (India)</option>
+                                <option value="ta-IN">Tamil (India)</option>
+                                <option value="te-IN">Telugu (India)</option>
+                                <option value="kn-IN">Kannada (India)</option>
+                                <option value="bn-IN">Bengali (India)</option>
+                                <option value="mr-IN">Marathi (India)</option>
+                                <option value="gu-IN">Gujarati (India)</option>
+                                <option value="ur-IN">Urdu (India)</option>
+                                <option value="es-ES">Spanish</option>
+                                <option value="fr-FR">French</option>
+                                <option value="de-DE">German</option>
+                                <option value="ar-SA">Arabic</option>
+                                <option value="ja-JP">Japanese</option>
+                                <option value="ko-KR">Korean</option>
+                                <option value="zh-CN">Chinese (Mandarin)</option>
+                            </select>
+                            <span class="input-hint">Speech recognition language depends on your browser. Chrome/Edge usually work best.</span>
+                        </div>
+
+                        <div class="input-wrapper">
+                            <label for="response-language-select">Reply Language</label>
+                            <select id="response-language-select">
+                                <option value="auto" selected>Auto - reply in my language</option>
+                                <option value="en-US">English</option>
+                                <option value="hi-IN">Hindi</option>
+                                <option value="ml-IN">Malayalam</option>
+                                <option value="ta-IN">Tamil</option>
+                                <option value="te-IN">Telugu</option>
+                                <option value="kn-IN">Kannada</option>
+                                <option value="bn-IN">Bengali</option>
+                                <option value="mr-IN">Marathi</option>
+                                <option value="gu-IN">Gujarati</option>
+                                <option value="ur-IN">Urdu</option>
+                                <option value="es-ES">Spanish</option>
+                                <option value="fr-FR">French</option>
+                                <option value="de-DE">German</option>
+                                <option value="ar-SA">Arabic</option>
+                                <option value="ja-JP">Japanese</option>
+                                <option value="ko-KR">Korean</option>
+                                <option value="zh-CN">Chinese (Mandarin)</option>
+                            </select>
+                            <span class="input-hint">Use Auto for mixed conversations, or force NOVA to always reply in one language.</span>
+                        </div>
                         
                         <div class="input-wrapper">
                             <label for="voice-select">Speech Output Voice</label>
@@ -268,5 +376,11 @@
 
     <!-- Core App Logic -->
     <script src="script.js"></script>
+    <footer class="footer glass">
+      © <span id="year"></span> NOVA AI. All rights reserved.
+    </footer>
+    <script>
+      document.getElementById('year').innerText = new Date().getFullYear();
+    </script>
 </body>
 </html>

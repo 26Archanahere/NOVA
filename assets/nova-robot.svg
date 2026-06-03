@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 620" role="img" aria-labelledby="title desc">
+  <title id="title">NOVA robot assistant</title>
+  <desc id="desc">A friendly white and black futuristic robot with cyan glowing face and chest core.</desc>
+  <defs>
+    <radialGradient id="coreGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".18" stop-color="#28f7ff"/>
+      <stop offset=".58" stop-color="#2367ff"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </radialGradient>
+    <linearGradient id="shell" x1="92" y1="30" x2="425" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".4" stop-color="#dbe7f5"/>
+      <stop offset=".72" stop-color="#9fb2c8"/>
+      <stop offset="1" stop-color="#f8fbff"/>
+    </linearGradient>
+    <linearGradient id="darkFace" x1="130" y1="112" x2="392" y2="272" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#020a18"/>
+      <stop offset=".52" stop-color="#061b34"/>
+      <stop offset="1" stop-color="#01040a"/>
+    </linearGradient>
+    <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.05 0 0 0 0 0.88 0 0 0 0 1 0 0 0 .9 0"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#000814" flood-opacity=".62"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#22d3ee" flood-opacity=".22"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <ellipse cx="258" cy="590" rx="142" ry="22" fill="#00152b" opacity=".72"/>
+
+    <g id="legs">
+      <path d="M204 385c-15 61-21 100-17 151 1 17 14 31 31 31h31c13 0 25-10 27-23l15-128z" fill="url(#shell)" stroke="#8ba1b9" stroke-width="4"/>
+      <path d="M313 385c15 61 21 100 17 151-1 17-14 31-31 31h-31c-13 0-25-10-27-23l-15-128z" fill="url(#shell)" stroke="#8ba1b9" stroke-width="4"/>
+      <path d="M164 548c-14 7-21 18-19 34 37 14 83 10 111-6 0-18-8-28-24-31z" fill="#dce7f3" stroke="#7f95ad" stroke-width="4"/>
+      <path d="M287 548c-15 7-22 18-20 34 37 14 84 10 112-6 0-18-8-28-24-31z" fill="#dce7f3" stroke="#7f95ad" stroke-width="4"/>
+    </g>
+
+    <g id="body">
+      <path d="M167 271c20-36 160-36 181 0 22 39 28 118 4 151-31 43-155 43-187 0-25-33-20-112 2-151z" fill="url(#shell)" stroke="#8da3ba" stroke-width="4"/>
+      <path d="M204 286c-8 35-9 84 5 107 18 28 79 28 98 0 15-23 13-72 5-107-28-12-80-12-108 0z" fill="#0a1728" opacity=".18"/>
+      <circle cx="258" cy="352" r="38" fill="#081321" stroke="#c3d3e5" stroke-width="7"/>
+      <circle cx="258" cy="352" r="25" fill="url(#coreGrad)" filter="url(#glow)"/>
+      <circle cx="248" cy="342" r="7" fill="#ffffff" opacity=".72"/>
+    </g>
+
+    <g id="arms">
+      <path d="M169 293c-42 10-74 44-94 92-7 17 1 36 18 43 16 7 35 0 43-15 15-31 35-52 61-64z" fill="url(#shell)" stroke="#849bb4" stroke-width="4"/>
+      <path d="M90 416c-16 6-34 25-38 45 10 11 44 11 61-5 15-14 14-30 4-39z" fill="#e8f0f8" stroke="#7f95ad" stroke-width="4"/>
+      <path d="M347 293c40 8 63 38 76 80 5 17-5 35-22 40-16 5-34-4-40-20-10-27-22-41-42-48z" fill="url(#shell)" stroke="#849bb4" stroke-width="4"/>
+      <path d="M390 405c13 10 28 34 27 54-12 8-45-2-57-22-10-17-5-31 7-37z" fill="#e8f0f8" stroke="#7f95ad" stroke-width="4"/>
+    </g>
+
+    <g id="head">
+      <path d="M145 102c29-38 195-38 225 0 27 35 28 110 0 145-32 39-193 39-225 0-28-35-27-110 0-145z" fill="url(#shell)" stroke="#8aa0b8" stroke-width="4"/>
+      <rect x="159" y="132" width="198" height="102" rx="42" fill="url(#darkFace)" stroke="#203a58" stroke-width="4"/>
+      <path d="M189 187c7-26 38-27 46 0" fill="none" stroke="#1ff4ff" stroke-width="9" stroke-linecap="round" filter="url(#glow)"/>
+      <path d="M279 187c7-26 38-27 46 0" fill="none" stroke="#1ff4ff" stroke-width="9" stroke-linecap="round" filter="url(#glow)"/>
+      <path d="M225 211c17 13 51 13 68 0" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+      <circle cx="127" cy="178" r="36" fill="#c9d6e5" stroke="#7d94ac" stroke-width="4"/>
+      <circle cx="127" cy="178" r="23" fill="#071426" stroke="#7df9ff" stroke-width="4" filter="url(#glow)"/>
+      <circle cx="389" cy="178" r="36" fill="#c9d6e5" stroke="#7d94ac" stroke-width="4"/>
+      <circle cx="389" cy="178" r="23" fill="#071426" stroke="#7df9ff" stroke-width="4" filter="url(#glow)"/>
+      <path d="M333 104c16-13 40-9 57 11-21-4-38 3-49 20z" fill="#ffffff" opacity=".55"/>
+    </g>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 /**
  * NOVA Voice Assistant - Core Logic
- * Incorporates: STT (SpeechRecognition), TTS (SpeechSynthesis), Gemini API, Conversation History & Visualizer State Engine
+ * Incorporates: STT (SpeechRecognition), TTS (SpeechSynthesis), Gemini/Groq API, Conversation History & Visualizer State Engine
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -9,32 +9,76 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Application State ---
     const appState = {
         status: 'idle', // 'idle' | 'listening' | 'thinking' | 'speaking' | 'error'
-        history: [],    // Stores chat log for Gemini context: [{role: 'user'|'model', parts: [{text: String}]}]
+        history: [],    // Stores chat log for model context: [{role: 'user'|'model', parts: [{text: String}]}]
         speechRecognition: null,
         speechUtterance: null,
         voices: [],
         recognitionActive: false,
         lastRecognizedText: '',
-        interrupted: false
+        interrupted: false,
+        wakeRecognition: null,
+        pendingImage: null
     };
 
     // --- Configuration Defaults & Storage ---
     const DEFAULT_SETTINGS = {
+        provider: 'gemini',
         apiKey: '',
+        groqApiKey: '',
         model: 'gemini-2.5-flash',
+        groqModel: 'llama-3.3-70b-versatile',
+        language: 'en-US',
+        responseLanguage: 'auto',
         voiceURI: 'default',
         rate: 1.0,
         pitch: 1.0,
         systemInstruction: "You are NOVA, a highly intelligent, premium, and concise AI voice assistant. Current date context: the present year is 2026. Keep answers brief (typically 1 to 3 short sentences, max 60 words) because they will be read aloud to the user. Speak naturally and conversationally. Avoid listing bullet points or markdown unless explicitly asked.",
         temperature: 0.7,
         safetyFilter: true,
+        wakeWordEnabled: false,
         isMuted: false
     };
 
     let settings = { ...DEFAULT_SETTINGS };
+    const STORAGE_PREFIX = 'nova';
+    const LEGACY_STORAGE_PREFIX = 'aura';
+
+    function storageKey(key) {
+        return `${STORAGE_PREFIX}_${key}`;
+    }
+
+    function getStoredSetting(key) {
+        const currentValue = localStorage.getItem(storageKey(key));
+        if (currentValue !== null) return currentValue;
+        return localStorage.getItem(`${LEGACY_STORAGE_PREFIX}_${key}`);
+    }
+
+    function setStoredSetting(key, value) {
+        localStorage.setItem(storageKey(key), value);
+    }
+
+    function normalizeSystemInstruction(instruction) {
+        let normalized = instruction || DEFAULT_SETTINGS.systemInstruction;
+
+        normalized = normalized
+            .replaceAll('Archana Chat', 'NOVA')
+            .replaceAll('Archana', 'NOVA');
+
+        if (/present year is \d{4}/i.test(normalized)) {
+            normalized = normalized.replace(/present year is \d{4}/i, 'present year is 2026');
+        } else {
+            normalized = `${normalized.trim()} ${CURRENT_YEAR_CONTEXT}`;
+        }
+
+        return normalized;
+    }
 
     // --- DOM Elements ---
     const assistantOrb = document.getElementById('assistant-orb');
+    const visualizerWrapper = document.querySelector('.visualizer-wrapper');
+    const novaRobot = document.querySelector('.nova-robot');
+    const robotSpeechPanel = document.querySelector('.robot-speech-bubble');
+    const robotSpeechBubble = document.querySelector('.robot-speech-bubble p');
     const assistantStatus = document.getElementById('assistant-status');
     const assistantInstruction = document.getElementById('assistant-instruction');
     const audioWaveContainer = document.getElementById('audio-wave-container');
@@ -58,10 +102,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatInputForm = document.getElementById('chat-input-form');
     const chatInput = document.getElementById('chat-input');
     const chatSendBtn = document.getElementById('chat-send-btn');
+    const imageUploadInput = document.getElementById('image-upload-input');
+    const imageUploadBtn = document.getElementById('image-upload-btn');
+    const imagePreview = document.getElementById('image-preview');
+    const imagePreviewThumb = document.getElementById('image-preview-thumb');
+    const imagePreviewName = document.getElementById('image-preview-name');
+    const removeImageBtn = document.getElementById('remove-image-btn');
     
+    const providerSelect = document.getElementById('provider-select');
     const apiKeyInput = document.getElementById('api-key-input');
+    const groqApiKeyInput = document.getElementById('groq-api-key-input');
     const toggleKeyVisibility = document.getElementById('toggle-key-visibility');
+    const toggleGroqKeyVisibility = document.getElementById('toggle-groq-key-visibility');
     const modelSelect = document.getElementById('model-select');
+    const groqModelSelect = document.getElementById('groq-model-select');
+    const languageSelect = document.getElementById('language-select');
+    const responseLanguageSelect = document.getElementById('response-language-select');
     const voiceSelect = document.getElementById('voice-select');
     const rateSlider = document.getElementById('rate-slider');
     const rateValue = document.getElementById('rate-value');
@@ -135,6 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     updateConnectionUI();
+    updateState('idle');
 
     // --- Status and UI Manager ---
     function updateState(newState) {
@@ -143,6 +200,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Remove all states
         assistantOrb.classList.remove('state-idle', 'state-listening', 'state-thinking', 'state-speaking', 'state-error');
         assistantOrb.classList.add(`state-${newState}`);
+        visualizerWrapper.classList.remove('robot-idle', 'robot-listening', 'robot-thinking', 'robot-speaking', 'robot-error');
+        visualizerWrapper.classList.add(`robot-${newState}`);
 
         // Hide all SVGs inside core
         micIconSvg.classList.add('hidden');
@@ -158,6 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 assistantStatus.style.background = 'linear-gradient(135deg, var(--color-cyan), #ffffff)';
                 assistantStatus.style.webkitBackgroundClip = 'text';
                 assistantInstruction.innerText = 'Go ahead, I am listening';
+                setRobotSpeech('I am listening...');
                 liveTranscriptBar.classList.remove('hidden');
                 break;
             case 'thinking':
@@ -166,7 +226,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 assistantStatus.innerText = 'Thinking...';
                 assistantStatus.style.background = 'linear-gradient(135deg, var(--color-pink), #ffffff)';
                 assistantStatus.style.webkitBackgroundClip = 'text';
-                assistantInstruction.innerText = 'Consulting Gemini API';
+                assistantInstruction.innerText = `Consulting ${getProviderLabel()} API`;
+                setRobotSpeech('Thinking...');
                 liveTranscriptBar.classList.add('hidden');
                 break;
             case 'speaking':
@@ -176,6 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 assistantStatus.style.background = 'linear-gradient(135deg, var(--color-purple), #ffffff)';
                 assistantStatus.style.webkitBackgroundClip = 'text';
                 assistantInstruction.innerText = 'Press the mic button to interrupt';
+                setRobotSpeech('Here is what I found.');
                 liveTranscriptBar.classList.add('hidden');
                 break;
             case 'error':
@@ -185,6 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 assistantStatus.style.background = 'linear-gradient(135deg, var(--color-red), #ffffff)';
                 assistantStatus.style.webkitBackgroundClip = 'text';
                 assistantInstruction.innerText = 'Tap to try again';
+                setRobotSpeech('I need a quick fix in Settings.');
                 liveTranscriptBar.classList.add('hidden');
                 break;
             case 'idle':
@@ -195,6 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 assistantStatus.style.background = 'linear-gradient(135deg, #ffffff, #d1d5db)';
                 assistantStatus.style.webkitBackgroundClip = 'text';
                 assistantInstruction.innerText = 'Click the orb or press Spacebar to start';
+                setRobotSpeech("Hello! I'm NOVA, your AI assistant.<br>How can I help you today?");
                 liveTranscriptBar.classList.add('hidden');
                 break;
         }
@@ -204,6 +268,12 @@ document.addEventListener('DOMContentLoaded', () => {
             ttsInterruptBtn.classList.remove('hidden');
         } else {
             ttsInterruptBtn.classList.add('hidden');
+        }
+    }
+
+    function setRobotSpeech(message) {
+        if (robotSpeechBubble) {
+            robotSpeechBubble.innerHTML = message;
         }
     }
 
@@ -220,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const recognition = new SpeechRecognition();
         recognition.continuous = false;
         recognition.interimResults = true;
-        recognition.lang = 'en-US';
+        recognition.lang = settings.language;
 
         recognition.onstart = () => {
             appState.recognitionActive = true;
@@ -252,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentSpeech = finalTranscript || interimTranscript;
             if (currentSpeech) {
                 liveTranscriptText.innerText = currentSpeech;
+                setRobotSpeech(escapeHtml(currentSpeech));
                 appState.lastRecognizedText = finalTranscript || currentSpeech;
             }
         };
@@ -278,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         recognition.onend = () => {
             appState.recognitionActive = false;
             
-            // If we successfully recorded speech, trigger Gemini API
+            // If we successfully recorded speech, trigger the selected AI API
             if (appState.lastRecognizedText.trim().length > 0) {
                 const query = appState.lastRecognizedText.trim();
                 appState.lastRecognizedText = ''; // clear
@@ -291,9 +362,54 @@ document.addEventListener('DOMContentLoaded', () => {
         appState.speechRecognition = recognition;
     }
 
+    function initializeWakeWordRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition || !appState.speechRecognition) return;
+
+        try {
+            const wakeRecognition = new SpeechRecognition();
+            wakeRecognition.continuous = true;
+            wakeRecognition.interimResults = false;
+            wakeRecognition.lang = settings.language;
+
+            wakeRecognition.onresult = (event) => {
+                const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+                if (transcript.includes('hey nova') && !appState.recognitionActive && appState.status !== 'thinking') {
+                    showToast('NOVA activated');
+                    toggleListening();
+                }
+            };
+
+            wakeRecognition.onerror = (event) => {
+                if (event.error !== 'aborted' && event.error !== 'not-allowed') {
+                    console.warn('Wake word recognition warning:', event.error);
+                }
+            };
+
+            wakeRecognition.onend = () => {
+                if (!settings.wakeWordEnabled) return;
+                try {
+                    wakeRecognition.start();
+                } catch (err) {
+                    console.warn('Wake word restart skipped:', err);
+                }
+            };
+
+            if (settings.wakeWordEnabled) {
+                wakeRecognition.start();
+            }
+
+            appState.wakeRecognition = wakeRecognition;
+        } catch (err) {
+            console.warn('Wake word setup skipped:', err);
+        }
+    }
+
     function toggleListening() {
         if (!appState.speechRecognition) {
-            showToast('Speech recognition not supported in this browser.', true);
+            const message = 'Speech recognition is not supported in this browser. Please use Chrome or Edge for voice input.';
+            showToast(message, true);
+            speakRobotNotice(message);
             return;
         }
 
@@ -318,22 +434,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Gemini API Connection Handler ---
-    async function processUserQuery(text) {
+    // --- AI API Connection Handler ---
+    async function processUserQuery(text, imageAttachment = null) {
         const trimmedText = text.trim();
-        if (!trimmedText || appState.status === 'thinking') return;
+        if ((!trimmedText && !imageAttachment) || appState.status === 'thinking') return;
+        const userText = trimmedText || 'Please describe this image.';
 
         // 1. Post text to the chat transcript UI immediately
-        appendMessage('user', trimmedText);
+        appendMessage('user', userText, imageAttachment);
         updateComposerState(true);
         
         // 2. Validate API key
-        if (!settings.apiKey) {
+        if (!getActiveApiKey()) {
+            const missingKeyMessage = `A ${getProviderLabel()} API key is required before I can answer. Please add it in Settings.`;
             playBeep('error');
             updateState('error');
-            appendMessage('system', '<strong>Missing API Key:</strong> A Gemini API Key is required to chat. Please click the <strong>Settings</strong> button at the top right to configure it.');
+            appendMessage('system', `<strong>Missing API Key:</strong> A ${getProviderLabel()} API Key is required to chat. Please click the <strong>Settings</strong> button at the top right to configure it.`);
             openSettingsModal();
             updateComposerState(false);
+            speakRobotNotice(missingKeyMessage);
             return;
         }
 
@@ -341,57 +460,28 @@ document.addEventListener('DOMContentLoaded', () => {
         updateState('thinking');
 
         // Add user query to context history
-        appState.history.push({
-            role: 'user',
-            parts: [{ text: trimmedText }]
-        });
-
-        // 4. Construct Request Headers & Body
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:generateContent?key=${settings.apiKey}`;
-        
-        // Cap context history to last 12 messages to manage API limit tokens
-        const activeHistory = appState.history.slice(-12);
-        
-        const requestPayload = {
-            contents: activeHistory,
-            systemInstruction: {
-                parts: [{ text: `${settings.systemInstruction}\n\n${CURRENT_YEAR_CONTEXT}` }]
-            },
-            generationConfig: {
-                temperature: parseFloat(settings.temperature),
-                maxOutputTokens: 350
-            }
-        };
-
-        // Add safety settings if safeSearch is checked
-        if (settings.safetyFilter) {
-            requestPayload.safetySettings = [
-                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
-            ];
+        const userParts = [{ text: userText }];
+        if (imageAttachment) {
+            userParts.push({
+                inlineData: {
+                    mimeType: imageAttachment.mimeType,
+                    data: imageAttachment.base64
+                }
+            });
         }
 
+        appState.history.push({
+            role: 'user',
+            parts: userParts
+        });
+
         try {
-            const response = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestPayload)
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            
-            // Extract AI content safely
-            const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            const aiText = settings.provider === 'groq'
+                ? await callGroqApi()
+                : await callGeminiApi();
             
             if (!aiText) {
-                throw new Error('Gemini API returned an empty response. Verify safety filters or settings.');
+                throw new Error(`${getProviderLabel()} API returned an empty response. Verify model or settings.`);
             }
 
             // Clean responses of heavy markdown formatting (e.g. nested lists) for cleaner speech
@@ -409,22 +499,181 @@ document.addEventListener('DOMContentLoaded', () => {
             speakText(polishedText);
 
         } catch (error) {
-            console.error('Gemini API Error:', error);
+            console.error(`${getProviderLabel()} API Error:`, error);
             playBeep('error');
             updateState('error');
             
             // Clean up last user query if API failed so we don't pollute subsequent requests
             appState.history.pop();
             
-            let displayError = error.message || 'Failed to reach Gemini API. Please check your internet connection.';
+            let displayError = error.message || `Failed to reach ${getProviderLabel()} API. Please check your internet connection.`;
             if (displayError.includes('API key')) {
-                displayError = 'Invalid API key provided. Please verify your Gemini API key in settings.';
+                displayError = `Invalid API key provided. Please verify your ${getProviderLabel()} API key in settings.`;
             }
             
-            appendMessage('system', `<strong>Gemini API Error:</strong> ${displayError}`);
+            appendMessage('system', `<strong>${getProviderLabel()} API Error:</strong> ${displayError}`);
             showToast('API Connection Error', true);
             updateComposerState(false);
         }
+    }
+
+    async function callGeminiApi() {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:generateContent?key=${settings.apiKey}`;
+        const activeHistory = appState.history.slice(-12);
+        const multilingualInstruction = getMultilingualInstruction();
+        const requestPayload = {
+            contents: activeHistory,
+            systemInstruction: {
+                parts: [{ text: `${settings.systemInstruction}\n\n${multilingualInstruction}\n\n${CURRENT_YEAR_CONTEXT}` }]
+            },
+            generationConfig: {
+                temperature: parseFloat(settings.temperature),
+                maxOutputTokens: 350
+            }
+        };
+
+        if (settings.safetyFilter) {
+            requestPayload.safetySettings = [
+                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
+            ];
+        }
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestPayload)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text;
+    }
+
+    async function callGroqApi() {
+        const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+        const multilingualInstruction = getMultilingualInstruction();
+        const requestModel = hasImageInHistory()
+            ? getGroqVisionModel()
+            : settings.groqModel;
+        const messages = [
+            { role: 'system', content: `${settings.systemInstruction}\n\n${multilingualInstruction}\n\n${CURRENT_YEAR_CONTEXT}` },
+            ...appState.history.slice(-12).map(item => {
+                const contentParts = convertPartsForGroq(item.parts || []);
+                return {
+                    role: item.role === 'model' ? 'assistant' : item.role,
+                    content: contentParts.length === 1 && contentParts[0].type === 'text'
+                        ? contentParts[0].text
+                        : contentParts
+                };
+            })
+        ];
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${settings.groqApiKey}`
+            },
+            body: JSON.stringify({
+                model: requestModel,
+                messages,
+                temperature: parseFloat(settings.temperature),
+                max_tokens: 350
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.choices?.[0]?.message?.content;
+    }
+
+    function convertPartsForGroq(parts) {
+        return parts.map(part => {
+            if (part.inlineData) {
+                return {
+                    type: 'image_url',
+                    image_url: {
+                        url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`
+                    }
+                };
+            }
+
+            return {
+                type: 'text',
+                text: part.text || ''
+            };
+        }).filter(part => part.type !== 'text' || part.text.trim());
+    }
+
+    function hasImageInHistory() {
+        return appState.history.slice(-12).some(item => {
+            return (item.parts || []).some(part => part.inlineData);
+        });
+    }
+
+    function getGroqVisionModel() {
+        return isGroqVisionModel(settings.groqModel)
+            ? settings.groqModel
+            : 'meta-llama/llama-4-scout-17b-16e-instruct';
+    }
+
+    function isGroqVisionModel(model) {
+        return model === 'meta-llama/llama-4-scout-17b-16e-instruct'
+            || model === 'meta-llama/llama-4-maverick-17b-128e-instruct';
+    }
+
+    function getMultilingualInstruction() {
+        const listeningLanguage = getLanguageName(settings.language);
+        const replyLanguage = settings.responseLanguage === 'auto'
+            ? 'the same language the user used most recently'
+            : getLanguageName(settings.responseLanguage);
+
+        return `The user may speak or type in many languages, including Malayalam, Tamil, Hindi, English, Telugu, Kannada, Bengali, Marathi, Gujarati, Urdu, Spanish, French, German, Arabic, Japanese, Korean, Chinese, or mixed Hinglish/Tanglish/Manglish. Detect the user's language. Reply in ${replyLanguage} unless the user asks for a different language. The current speech recognition language is ${listeningLanguage}; still respect the user's typed or spoken language when it is clear.`;
+    }
+
+    function getLanguageName(languageCode) {
+        const languageNames = {
+            'en-US': 'English',
+            'en-IN': 'English',
+            'en-GB': 'English',
+            'hi-IN': 'Hindi',
+            'ml-IN': 'Malayalam',
+            'ta-IN': 'Tamil',
+            'te-IN': 'Telugu',
+            'kn-IN': 'Kannada',
+            'bn-IN': 'Bengali',
+            'mr-IN': 'Marathi',
+            'gu-IN': 'Gujarati',
+            'ur-IN': 'Urdu',
+            'es-ES': 'Spanish',
+            'fr-FR': 'French',
+            'de-DE': 'German',
+            'ar-SA': 'Arabic',
+            'ja-JP': 'Japanese',
+            'ko-KR': 'Korean',
+            'zh-CN': 'Chinese'
+        };
+
+        return languageNames[languageCode] || languageCode || 'English';
+    }
+
+    function getActiveApiKey() {
+        return settings.provider === 'groq' ? settings.groqApiKey : settings.apiKey;
+    }
+
+    function getProviderLabel() {
+        return settings.provider === 'groq' ? 'Groq' : 'Gemini';
     }
 
     // --- Web Speech Synthesis (Text-to-Speech) ---
@@ -436,12 +685,26 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Clear previous options
         voiceSelect.innerHTML = '<option value="default">Default System Voice</option>';
+
+        const selectedLanguage = getVoicePickerLanguage();
+        const selectedBaseLanguage = selectedLanguage.split('-')[0];
+        const matchingVoices = appState.voices.filter(voice => voice.lang === selectedLanguage);
+        const relatedVoices = appState.voices.filter(voice => {
+            return voice.lang !== selectedLanguage && voice.lang.split('-')[0] === selectedBaseLanguage;
+        });
+        const fallbackVoices = appState.voices.filter(voice => {
+            return voice.lang !== selectedLanguage && voice.lang.split('-')[0] !== selectedBaseLanguage;
+        });
+        const orderedVoices = [...matchingVoices, ...relatedVoices, ...fallbackVoices];
         
         // Add voices to select menu
-        appState.voices.forEach(voice => {
+        orderedVoices.forEach(voice => {
             const option = document.createElement('option');
             option.value = voice.voiceURI;
-            option.textContent = `${voice.name} (${voice.lang})${voice.default ? ' [Default]' : ''}`;
+            const recommended = voice.lang === selectedLanguage || voice.lang.split('-')[0] === selectedBaseLanguage
+                ? ' [Recommended]'
+                : '';
+            option.textContent = `${voice.name} (${voice.lang})${voice.default ? ' [Default]' : ''}${recommended}`;
             
             // Highlight selected
             if (settings.voiceURI === voice.voiceURI) {
@@ -473,20 +736,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const speechFriendlyText = makeSpeechFriendly(text);
 
         const utterance = new SpeechSynthesisUtterance(speechFriendlyText);
-        
-        // Apply configurations
-        utterance.rate = parseFloat(settings.rate);
-        utterance.pitch = parseFloat(settings.pitch);
-
-        // Bind voice
-        if (settings.voiceURI !== 'default') {
-            const selectVoice = appState.voices.find(v => v.voiceURI === settings.voiceURI);
-            if (selectVoice) utterance.voice = selectVoice;
-        }
+        applySpeechSettingsToUtterance(utterance, text);
 
         // Bind event hooks
         utterance.onstart = () => {
             updateState('speaking');
+            setRobotSpeech(makeRobotBubbleText(text));
         };
 
         utterance.onend = () => {
@@ -509,6 +764,98 @@ document.addEventListener('DOMContentLoaded', () => {
         speechSynthesis.speak(utterance);
     }
 
+    function speakRobotNotice(text) {
+        if (!window.speechSynthesis || settings.isMuted) {
+            setRobotSpeech(makeRobotBubbleText(text));
+            return;
+        }
+
+        speechSynthesis.cancel();
+        const speechFriendlyText = makeSpeechFriendly(text);
+        const utterance = new SpeechSynthesisUtterance(speechFriendlyText);
+        applySpeechSettingsToUtterance(utterance, text);
+
+        utterance.onstart = () => {
+            updateState('speaking');
+            setRobotSpeech(makeRobotBubbleText(text));
+        };
+
+        utterance.onend = () => {
+            updateState('idle');
+        };
+
+        utterance.onerror = () => {
+            updateState('idle');
+        };
+
+        speechSynthesis.speak(utterance);
+    }
+
+    function applySpeechSettingsToUtterance(utterance, text) {
+        const speechLanguage = resolveSpeechLanguageForText(text);
+        utterance.rate = parseFloat(settings.rate);
+        utterance.pitch = parseFloat(settings.pitch);
+        utterance.lang = speechLanguage;
+
+        const configuredVoice = settings.voiceURI !== 'default'
+            ? appState.voices.find(voice => voice.voiceURI === settings.voiceURI)
+            : null;
+
+        utterance.voice = configuredVoice || getBestVoiceForLanguage(speechLanguage);
+    }
+
+    function getVoicePickerLanguage() {
+        return settings.responseLanguage && settings.responseLanguage !== 'auto'
+            ? settings.responseLanguage
+            : settings.language || 'en-US';
+    }
+
+    function resolveSpeechLanguageForText(text) {
+        if (settings.responseLanguage && settings.responseLanguage !== 'auto') {
+            return settings.responseLanguage;
+        }
+
+        return detectLanguageFromText(text) || settings.language || 'en-US';
+    }
+
+    function getBestVoiceForLanguage(languageCode) {
+        if (!appState.voices.length) return null;
+
+        const baseLanguage = languageCode.split('-')[0];
+        return appState.voices.find(voice => voice.lang === languageCode)
+            || appState.voices.find(voice => voice.lang.split('-')[0] === baseLanguage)
+            || null;
+    }
+
+    function detectLanguageFromText(text) {
+        const compactText = (text || '').replace(/\s+/g, '');
+        if (!compactText) return '';
+
+        const languagePatterns = [
+            { code: 'ml-IN', pattern: /[\u0D00-\u0D7F]/ },
+            { code: 'ta-IN', pattern: /[\u0B80-\u0BFF]/ },
+            { code: 'te-IN', pattern: /[\u0C00-\u0C7F]/ },
+            { code: 'kn-IN', pattern: /[\u0C80-\u0CFF]/ },
+            { code: 'bn-IN', pattern: /[\u0980-\u09FF]/ },
+            { code: 'gu-IN', pattern: /[\u0A80-\u0AFF]/ },
+            { code: 'ur-IN', pattern: /[\u0600-\u06FF]/ },
+            { code: 'ja-JP', pattern: /[\u3040-\u30FF]/ },
+            { code: 'ko-KR', pattern: /[\uAC00-\uD7AF]/ },
+            { code: 'zh-CN', pattern: /[\u4E00-\u9FFF]/ }
+        ];
+
+        const detectedPattern = languagePatterns.find(item => item.pattern.test(compactText));
+        if (detectedPattern) return detectedPattern.code;
+
+        if (/[\u0900-\u097F]/.test(compactText)) {
+            return settings.language && ['hi-IN', 'mr-IN'].includes(settings.language)
+                ? settings.language
+                : 'hi-IN';
+        }
+
+        return '';
+    }
+
     function stopSpeaking() {
         if (window.speechSynthesis) {
             speechSynthesis.cancel();
@@ -519,7 +866,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function toggleMute() {
         settings.isMuted = !settings.isMuted;
-        localStorage.setItem('aura_muted', settings.isMuted);
+        setStoredSetting('muted', settings.isMuted);
         
         if (settings.isMuted) {
             volumeUpIcon.classList.add('hidden');
@@ -563,8 +910,23 @@ document.addEventListener('DOMContentLoaded', () => {
             .trim();
     }
 
+    function makeRobotBubbleText(text) {
+        const compactText = makeSpeechFriendly(text).replace(/\s+/g, ' ').trim();
+        const shortText = compactText.length > 110 ? `${compactText.slice(0, 107).trim()}...` : compactText;
+        return escapeHtml(shortText || 'Ready when you are.');
+    }
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     // --- Chat Transcript UI Helpers ---
-    function appendMessage(role, text) {
+    function appendMessage(role, text, imageAttachment = null) {
         const messageDiv = document.createElement('div');
         messageDiv.classList.add('message', `${role}-msg`);
 
@@ -579,10 +941,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const formattedText = formatMessageText(role, text);
+        const imageMarkup = imageAttachment
+            ? `<img class="message-image" src="${imageAttachment.dataUrl}" alt="${escapeHtml(imageAttachment.name || 'Uploaded image')}">`
+            : '';
 
         messageDiv.innerHTML = `
             <div class="msg-avatar">${avatarSVG}</div>
             <div class="msg-bubble">
+                ${imageMarkup}
                 <p>${formattedText}</p>
                 ${role !== 'system' ? `
                     <div class="bubble-actions">
@@ -617,12 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return text.replace(/\n/g, '<br>');
         }
 
-        const escapedText = text
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+        const escapedText = escapeHtml(text);
 
         return escapedText.replace(/\n/g, '<br>');
     }
@@ -630,13 +991,15 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateComposerState(isBusy) {
         chatInput.disabled = isBusy;
         chatSendBtn.disabled = isBusy;
+        imageUploadBtn.disabled = isBusy;
         chatInputForm.classList.toggle('is-busy', isBusy);
     }
 
     function submitTypedMessage(event) {
         event.preventDefault();
         const message = chatInput.value.trim();
-        if (!message) return;
+        const imageAttachment = appState.pendingImage;
+        if (!message && !imageAttachment) return;
 
         if (appState.recognitionActive && appState.speechRecognition) {
             appState.speechRecognition.stop();
@@ -647,14 +1010,76 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         chatInput.value = '';
-        processUserQuery(message);
+        clearPendingImage();
+        processUserQuery(message, imageAttachment);
+    }
+
+    function handleImageUpload(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            showToast('Please choose an image file.', true);
+            imageUploadInput.value = '';
+            return;
+        }
+
+        if (file.size > 4 * 1024 * 1024) {
+            showToast('Please choose an image under 4 MB.', true);
+            imageUploadInput.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = reader.result;
+            const base64 = String(dataUrl).split(',')[1] || '';
+            appState.pendingImage = {
+                name: file.name,
+                mimeType: file.type,
+                dataUrl,
+                base64
+            };
+            renderImagePreview();
+            chatInput.placeholder = 'Ask NOVA about this photo...';
+            chatInput.focus();
+        };
+        reader.onerror = () => {
+            showToast('Could not read that image.', true);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function renderImagePreview() {
+        if (!appState.pendingImage) {
+            imagePreview.classList.add('hidden');
+            imagePreviewThumb.removeAttribute('src');
+            imagePreviewName.innerText = 'Selected image';
+            return;
+        }
+
+        imagePreviewThumb.src = appState.pendingImage.dataUrl;
+        imagePreviewName.innerText = appState.pendingImage.name || 'Selected image';
+        imagePreview.classList.remove('hidden');
+    }
+
+    function clearPendingImage() {
+        appState.pendingImage = null;
+        imageUploadInput.value = '';
+        chatInput.placeholder = 'Message NOVA...';
+        renderImagePreview();
     }
 
     // --- Settings Modal Logic ---
     function openSettingsModal() {
         // Load current inputs to modal forms
+        providerSelect.value = settings.provider;
         apiKeyInput.value = settings.apiKey;
+        groqApiKeyInput.value = settings.groqApiKey;
         modelSelect.value = settings.model;
+        groqModelSelect.value = settings.groqModel;
+        languageSelect.value = settings.language;
+        responseLanguageSelect.value = settings.responseLanguage;
         voiceSelect.value = settings.voiceURI;
         rateSlider.value = settings.rate;
         rateValue.innerText = settings.rate;
@@ -673,24 +1098,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveSettings() {
+        settings.provider = providerSelect.value;
         settings.apiKey = apiKeyInput.value.trim();
+        settings.groqApiKey = groqApiKeyInput.value.trim();
         settings.model = modelSelect.value;
+        settings.groqModel = groqModelSelect.value;
+        settings.language = languageSelect.value;
+        settings.responseLanguage = responseLanguageSelect.value;
         settings.voiceURI = voiceSelect.value;
         settings.rate = parseFloat(rateSlider.value);
         settings.pitch = parseFloat(pitchSlider.value);
         settings.temperature = parseFloat(tempSlider.value);
-        settings.systemInstruction = systemInstructionInput.value.trim();
+        settings.systemInstruction = normalizeSystemInstruction(systemInstructionInput.value.trim());
         settings.safetyFilter = safeSearchCheckbox.checked;
 
         // Persist configurations
-        localStorage.setItem('aura_apiKey', settings.apiKey);
-        localStorage.setItem('aura_model', settings.model);
-        localStorage.setItem('aura_voiceURI', settings.voiceURI);
-        localStorage.setItem('aura_rate', settings.rate);
-        localStorage.setItem('aura_pitch', settings.pitch);
-        localStorage.setItem('aura_temperature', settings.temperature);
-        localStorage.setItem('aura_systemInstruction', settings.systemInstruction);
-        localStorage.setItem('aura_safetyFilter', settings.safetyFilter);
+        setStoredSetting('provider', settings.provider);
+        setStoredSetting('apiKey', settings.apiKey);
+        setStoredSetting('groqApiKey', settings.groqApiKey);
+        setStoredSetting('model', settings.model);
+        setStoredSetting('groqModel', settings.groqModel);
+        setStoredSetting('language', settings.language);
+        setStoredSetting('responseLanguage', settings.responseLanguage);
+        setStoredSetting('voiceURI', settings.voiceURI);
+        setStoredSetting('rate', settings.rate);
+        setStoredSetting('pitch', settings.pitch);
+        setStoredSetting('temperature', settings.temperature);
+        setStoredSetting('systemInstruction', settings.systemInstruction);
+        setStoredSetting('safetyFilter', settings.safetyFilter);
 
         closeSettingsModal();
         updateConnectionUI();
@@ -702,13 +1137,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (confirm('Are you sure you want to restore default NOVA configurations?')) {
             settings = { ...DEFAULT_SETTINGS };
             
-            // Retain API key even on general reset for convenience
-            const storedKey = localStorage.getItem('aura_apiKey') || '';
+            // Retain API keys even on general reset for convenience
+            const storedKey = getStoredSetting('apiKey') || '';
+            const storedGroqKey = getStoredSetting('groqApiKey') || '';
             settings.apiKey = storedKey;
+            settings.groqApiKey = storedGroqKey;
             
             // Sync values to DOM controls
+            providerSelect.value = settings.provider;
             apiKeyInput.value = settings.apiKey;
+            groqApiKeyInput.value = settings.groqApiKey;
             modelSelect.value = settings.model;
+            groqModelSelect.value = settings.groqModel;
+            languageSelect.value = settings.language;
+            responseLanguageSelect.value = settings.responseLanguage;
             voiceSelect.value = settings.voiceURI;
             rateSlider.value = settings.rate;
             rateValue.innerText = settings.rate;
@@ -719,7 +1161,7 @@ document.addEventListener('DOMContentLoaded', () => {
             systemInstructionInput.value = settings.systemInstruction;
             safeSearchCheckbox.checked = settings.safetyFilter;
 
-            localStorage.setItem('aura_systemInstruction', settings.systemInstruction);
+            setStoredSetting('systemInstruction', settings.systemInstruction);
 
             showToast('Settings reset to defaults');
         }
@@ -727,24 +1169,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function loadSettings() {
         // Fetch keys from local storage
-        settings.apiKey = localStorage.getItem('aura_apiKey') || '';
-        settings.model = localStorage.getItem('aura_model') || 'gemini-2.5-flash';
-        settings.voiceURI = localStorage.getItem('aura_voiceURI') || 'default';
-        settings.rate = parseFloat(localStorage.getItem('aura_rate')) || 1.0;
-        settings.pitch = parseFloat(localStorage.getItem('aura_pitch')) || 1.0;
-        settings.temperature = parseFloat(localStorage.getItem('aura_temperature')) || 0.7;
-        settings.systemInstruction = localStorage.getItem('aura_systemInstruction') || DEFAULT_SETTINGS.systemInstruction;
-        if (settings.systemInstruction.includes('Archana Chat') || settings.systemInstruction.includes('Archana')) {
-            settings.systemInstruction = settings.systemInstruction
-                .replaceAll('Archana Chat', 'NOVA')
-                .replaceAll('Archana', 'NOVA');
-            localStorage.setItem('aura_systemInstruction', settings.systemInstruction);
-        }
+        settings.provider = getStoredSetting('provider') || 'gemini';
+        settings.apiKey = getStoredSetting('apiKey') || '';
+        settings.groqApiKey = getStoredSetting('groqApiKey') || '';
+        settings.model = getStoredSetting('model') || 'gemini-2.5-flash';
+        settings.groqModel = getStoredSetting('groqModel') || 'llama-3.3-70b-versatile';
+        settings.language = getStoredSetting('language') || 'en-US';
+        settings.responseLanguage = getStoredSetting('responseLanguage') || 'auto';
+        settings.voiceURI = getStoredSetting('voiceURI') || 'default';
+        settings.rate = parseFloat(getStoredSetting('rate')) || 1.0;
+        settings.pitch = parseFloat(getStoredSetting('pitch')) || 1.0;
+        settings.temperature = parseFloat(getStoredSetting('temperature')) || 0.7;
+        settings.systemInstruction = normalizeSystemInstruction(getStoredSetting('systemInstruction'));
+        setStoredSetting('systemInstruction', settings.systemInstruction);
         
-        const storedSafety = localStorage.getItem('aura_safetyFilter');
+        const storedSafety = getStoredSetting('safetyFilter');
         settings.safetyFilter = storedSafety !== null ? storedSafety === 'true' : true;
 
-        const storedMute = localStorage.getItem('aura_muted');
+        const storedMute = getStoredSetting('muted');
         settings.isMuted = storedMute !== null ? storedMute === 'true' : false;
 
         // Apply visual mute buttons state
@@ -756,12 +1198,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateConnectionUI() {
-        if (!settings.apiKey) {
+        if (!getActiveApiKey()) {
             connectionStatusDot.className = 'pulse-indicator status-dot red';
-            connectionStatusText.innerText = 'Key Missing';
+            connectionStatusText.innerText = `${getProviderLabel()} Key Missing`;
         } else {
             connectionStatusDot.className = 'pulse-indicator status-dot green';
-            connectionStatusText.innerText = 'Operational';
+            connectionStatusText.innerText = `${getProviderLabel()} Ready`;
         }
     }
 
@@ -801,6 +1243,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Toggle recording voice
     assistantOrb.addEventListener('click', toggleListening);
+    visualizerWrapper.addEventListener('click', (event) => {
+        if (assistantOrb.contains(event.target)) return;
+        if (robotSpeechPanel && robotSpeechPanel.contains(event.target)) return;
+        toggleListening();
+    });
+    if (robotSpeechPanel) {
+        robotSpeechPanel.addEventListener('click', () => {
+            speakRobotNotice("Hello! I'm NOVA, your AI assistant. Ask me anything.");
+        });
+    }
     micTriggerBtn.addEventListener('click', toggleListening);
     
     // Stop Synthesis speaking
@@ -820,6 +1272,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Reset conversation log
     clearChatBtn.addEventListener('click', clearChatHistory);
     chatInputForm.addEventListener('submit', submitTypedMessage);
+    imageUploadBtn.addEventListener('click', () => imageUploadInput.click());
+    imageUploadInput.addEventListener('change', handleImageUpload);
+    removeImageBtn.addEventListener('click', clearPendingImage);
 
     // Mask/Unmask API key text
     toggleKeyVisibility.addEventListener('click', () => {
@@ -834,6 +1289,49 @@ document.addEventListener('DOMContentLoaded', () => {
             // eye icon
             svgIcon.innerHTML = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
         }
+    });
+
+    toggleGroqKeyVisibility.addEventListener('click', () => {
+        const isPassword = groqApiKeyInput.type === 'password';
+        groqApiKeyInput.type = isPassword ? 'text' : 'password';
+
+        const svgIcon = toggleGroqKeyVisibility.querySelector('svg');
+        if (isPassword) {
+            svgIcon.innerHTML = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+        } else {
+            svgIcon.innerHTML = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+        }
+    });
+
+    providerSelect.addEventListener('change', () => {
+        settings.provider = providerSelect.value;
+        updateConnectionUI();
+    });
+
+    languageSelect.addEventListener('change', () => {
+        settings.language = languageSelect.value;
+        if (settings.responseLanguage === 'auto') {
+            settings.voiceURI = 'default';
+        }
+        if (appState.speechRecognition) {
+            appState.speechRecognition.lang = settings.language;
+        }
+        if (appState.wakeRecognition) {
+            appState.wakeRecognition.lang = settings.language;
+        }
+        populateVoiceList();
+        showToast(`Speech language set to ${getLanguageName(settings.language)}`);
+    });
+
+    responseLanguageSelect.addEventListener('change', () => {
+        settings.responseLanguage = responseLanguageSelect.value;
+        settings.voiceURI = 'default';
+        populateVoiceList();
+
+        const message = settings.responseLanguage === 'auto'
+            ? 'NOVA will reply in your language'
+            : `NOVA will reply in ${getLanguageName(settings.responseLanguage)}`;
+        showToast(message);
     });
 
     // Form value labels updates on slide
@@ -861,33 +1359,3 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
-const wakeRecognition = new webkitSpeechRecognition();
-
-wakeRecognition.continuous = true;
-
-wakeRecognition.lang = "en-US";
-
-wakeRecognition.onresult = function(event) {
-
-    const transcript =
-    event.results[event.results.length - 1][0]
-    .transcript
-    .toLowerCase();
-
-    console.log("Heard:", transcript);
-
-    if(transcript.includes("hey nova")) {
-
-        alert("NOVA Activated!");
-
-        startListening();
-
-    }
-};
-
-wakeRecognition.start();
-function startListening() {
-
-    recognition.start();
-
-}

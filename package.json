@@ -1,0 +1,14 @@
+{
+  "name": "nova-voice-assistant",
+  "version": "1.0.0",
+  "description": "NOVA - Modern AI Voice Assistant",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

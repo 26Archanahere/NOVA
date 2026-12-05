@@ -1,67 +1,69 @@
-# NOVA | Modern AI Voice Assistant
+# NOVA AI 2.0
 
-NOVA is a premium, serverless, and highly interactive web-based AI Voice Assistant. Combining Google Gemini or Groq developer APIs with HTML5 Web Speech APIs, NOVA transcribes your voice in real time, generates contextual answers, and reads responses back to you with fluid, modern, glassmorphic UI feedback.
+NOVA is a lightweight personal assistant that runs in your browser and connects to a local Ollama model. Chat messages are streamed to the page and conversations are saved on this computer. The app uses plain HTML, CSS, JavaScript, and Node.js; it does not need a paid AI API key or frontend framework.
 
----
+## What you need
 
-## 🌟 Features
+- Windows, macOS, or Linux
+- Node.js 18 or newer
+- [Ollama](https://ollama.com/download)
+- A lightweight model such as `qwen3:0.6b`, suitable for computers with limited memory.
+- Chrome or Edge recommended for microphone input. Text chat works in modern browsers.
 
-*   **Speech-to-Text (STT)**: Real-time, in-browser speech recognition with a dedicated listening transcript overlay.
-*   **Gemini + Groq API Integration**: Direct client-side calls to Google Gemini v1beta APIs or Groq's OpenAI-compatible chat completions API.
-*   **Text-to-Speech (TTS)**: Dynamic Speech Synthesis with options to select system voices, speed rate, and pitch.
-*   **Futuristic Visualizer Orb**: Captivating, multi-layered mesh gradient orb that changes styling states based on active assistant behavior:
-    *   *Idle*: Deep gentle blue/violet glow.
-    *   *Listening*: Bright cyan aura with expanding concentric orbit rings.
-    *   *Thinking*: Smooth, heartbeat pink rotation indicating active API fetch cycles.
-    *   *Speaking*: Pulsing purple center sync'd with live equalizer bars.
-    *   *Error*: Crimson aura denoting permission blocks or empty API keys.
-*   **Fully Customized Settings**:
-    *   Local browser saving of Gemini and Groq API keys.
-    *   Adjustable assistant personality and system instructions.
-    *   Adjustable temperature (creativity) levels and safety content toggle filters.
-*   **Built-in Keyboard Shortcuts**: Tap `Spacebar` to quickly toggle microphone triggers, and `Escape` to close options.
-*   **Completely Self-Contained**: Uses vanilla HTML, CSS, JavaScript, and Web Audio API synthesized sound cues without needing node server packages or heavy installations.
+## First-time setup
 
----
+1. Install Ollama from [ollama.com/download](https://ollama.com/download), then open the Ollama app. Ollama runs the model locally on your computer.
+2. Open PowerShell and download NOVA's default lightweight model:
 
-## 🛠️ Getting Started
+   ```powershell
+   ollama pull qwen3:0.6b
+   ```
 
-### 1. Get an API Key
-To communicate with the AI, you need either a Gemini API Key from Google AI Studio or a Groq API Key from Groq Console.
-1. Visit [Google AI Studio](https://aistudio.google.com/).
-2. Log in with your Google account.
-3. Click on **Create API Key**.
-4. Or visit [Groq Console Keys](https://console.groq.com/keys) and create a Groq API key.
-5. Copy your key.
+   The model download is several gigabytes and only needs to be done once.
+3. In VS Code, open the NOVA project folder. Open its integrated terminal and run:
 
-### 2. Launching NOVA
-Since NOVA is serverless:
-1. Open the project folder `AI Voice Assistent`.
-2. Double-click the `index.html` file to open it in your browser. (Alternatively, you can run any local server, such as Live Server in VS Code, or python `python -m http.server`).
-3. Click the **Settings** button in the top right.
-4. Choose **Google Gemini** or **Groq** in the AI Provider menu.
-5. Paste the matching API key into the Gemini or Groq key field.
-6. (Optional) Select a model, premium system voice, speed, or custom system instructions.
-7. Click **Save Settings**.
-8. Click the central glowing visualizer sphere (or press the `Spacebar`) and start talking!
+   ```powershell
+   npm start
+   ```
 
-> API key note: because this is a browser-only app, keys are stored locally in your browser and sent directly to the selected AI provider from the client.
+4. Open [http://127.0.0.1:5501](http://127.0.0.1:5501) in your browser.
+5. Check the connection indicator in the top-right. When it says **Ollama Connected**, start chatting. Use the microphone button to speak, or open Settings to change the speech voice.
 
----
+To use a different local model, download it with `ollama pull <model-name>` and start NOVA with the `NOVA_MODEL` environment variable set to that model's Ollama tag. The default can be changed in `server.js`.
 
-## 💻 Browser Compatibility
+Run commands from the repository root. The separate `NOVA/` subfolder is an older standalone copy and is not served by `npm start`; use the root app described here.
 
-NOVA relies on modern HTML5 Web Speech APIs, which are fully supported in:
-*   **Google Chrome** (Desktop & Mobile) - *Recommended for best results*
-*   **Microsoft Edge** (Desktop & Mobile) - *Excellent voice support*
-*   **Safari** (macOS & iOS) - *Good support, voice options are native to Apple devices*
+## Everyday use
 
-> **Firefox Note**: Firefox has limited native support for the Speech Recognition API. For the ultimate audio experience, please use a Chromium-based browser (Chrome or Edge).
+- **New conversation** starts a clean chat; **Ctrl+K** is a shortcut.
+- Select a chat in the sidebar to return to it.
+- Use the trash icon on a conversation to delete it.
+- Use the microphone to dictate a message. The browser asks for microphone permission the first time.
+- NOVA reads replies aloud by default. Use **Stop speaking** to interrupt, or turn off speech in Settings.
+- Voice choices depend on the voices installed in your operating system and supported by your browser.
 
----
+## Chat storage and privacy
 
-## ⌨️ Keyboard Shortcuts
+Conversation history is stored in `data/conversations.json` in the project folder. Voice preferences are stored in this browser's local storage. Messages are sent only to the local NOVA server, which forwards them to Ollama on this computer; NOVA does not call Gemini, Groq, or another hosted AI API.
 
-*   `Spacebar`: Start/Stop speech recording (only works when not typing in textboxes).
-*   `Escape`: Instantly close the Settings configuration modal.
-*   `Mic Button / Orb Tap (while speaking)`: Immediately interrupts the voice assistant if its response is too long.
+If the project folder is inside OneDrive or another synced folder, its `data` folder may also be synchronized. The data folder is excluded from Git.
+
+The older standalone copy under `NOVA/` still contains its previous Gemini/Groq key-based implementation. It is not used by the root app or by `npm start`.
+
+## Troubleshooting
+
+- **“Ollama not connected”**: make sure the Ollama app is running, then refresh NOVA.
+- **Model missing**: run `ollama pull qwen3:0.6b` in PowerShell, wait for the download to finish, and refresh. NOVA checks Ollama's installed model list and does not download models automatically.
+- **“Cannot reach the NOVA server”**: check that `npm start` is still running in the terminal and visit `http://127.0.0.1:5501`.
+- **Microphone blocked or unavailable**: allow microphone access for the local site in your browser. Speech recognition support varies; Chrome or Edge is recommended.
+- **Voice output unavailable**: enable a system speech voice or turn off **Speak responses** in Settings.
+
+## Run tests
+
+From the project folder:
+
+```powershell
+npm test
+```
+
+The backend tests use a small mock Ollama server, so they do not require a downloaded model.

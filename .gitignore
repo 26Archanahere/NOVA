@@ -1,2 +1,6 @@
 server.out.log
 server.err.log
+data/
+node_modules/
+NOVA/
+backups/

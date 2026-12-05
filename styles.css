@@ -61,8 +61,8 @@ html, body {
         linear-gradient(115deg, rgba(3, 7, 18, 0.95), rgba(0, 0, 0, 1));
     color: var(--text-primary);
     font-family: var(--font-body);
-    overflow-y: auto; // enable vertical scrolling
-    overflow-x: hidden; // keep horizontal hidden
+    overflow-y: auto; /* enable vertical scrolling */
+    overflow-x: hidden; /* keep horizontal hidden */
     -webkit-font-smoothing: antialiased;
 }
 
@@ -72,7 +72,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh; // ensure container fills viewport without fixed height
+    min-height: 100vh; /* ensure container fills viewport without fixed height */
     width: 100%;
     overflow: hidden;
     background:
@@ -267,27 +267,17 @@ body::after {
     gap: 12px;
 }
 
-.logo-orb {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 35% 30%, #ffffff 0 8%, #7df9ff 12%, transparent 34%),
-        var(--grad-primary);
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.9), 0 0 42px rgba(37, 99, 235, 0.35);
-    position: relative;
+.logo-robot {
+    width: 34px;
+    height: 37px;
+    filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.7)) drop-shadow(0 0 14px rgba(37, 99, 235, 0.35));
+    flex-shrink: 0;
+    transition: var(--transition-fast);
 }
 
-.logo-orb::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    right: 2px;
-    bottom: 2px;
-    border-radius: 50%;
-    background: var(--bg-darkest);
-    opacity: 0.4;
+.logo-robot:hover {
+    filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.95)) drop-shadow(0 0 22px rgba(139, 92, 246, 0.5));
+    transform: translateY(-1px) scale(1.08);
 }
 
 .brand-name {
@@ -297,6 +287,7 @@ body::after {
     letter-spacing: 2px;
     background: linear-gradient(135deg, #ffffff 18%, #7df9ff 58%, #8b5cf6);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
@@ -326,7 +317,7 @@ body::after {
     grid-template-columns: 1.2fr 0.8fr;
     gap: 24px;
     min-height: 0; /* Important for inner vertical scrolling */
-    overflow: visible; // allow children to scroll if needed
+    overflow: visible; /* allow children to scroll if needed */
 }
 
 /* --- Left Panel: Chat Transcript --- */
@@ -745,7 +736,7 @@ body::after {
 
 /* --- Right Panel: The Visualizer & Controls --- */
 .assistant-section {
-    overflow-y: auto; // allow scrolling of assistant panel on small screens
+    overflow-y: auto; /* allow scrolling of assistant panel on small screens */
     max-height: 80vh;
 }
 
@@ -1093,6 +1084,7 @@ body::after {
     letter-spacing: 0.5px;
     background: linear-gradient(135deg, #ffffff, #d1d5db);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     transition: var(--transition-fast);
 }
@@ -1456,6 +1448,7 @@ select option {
 /* Custom styled Range Inputs */
 input[type="range"] {
     -webkit-appearance: none;
+    appearance: none;
     width: 100%;
     height: 6px;
     border-radius: 3px;
@@ -1908,6 +1901,7 @@ select:focus {
 .status-title {
     background: linear-gradient(135deg, #ffffff, #7df9ff 52%, #8b5cf6);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.22));
 }

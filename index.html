@@ -3,384 +3,181 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NOVA | Modern AI Voice Assistant</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070a18'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%237c3aed'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2322d3ee'/%3E%3C/svg%3E">
-    <!-- Google Fonts for premium typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Link to custom stylesheets -->
-    <link rel="stylesheet" href="styles.css">
+    <meta name="theme-color" content="#090b14">
+    <meta name="description" content="NOVA is a private, local AI assistant powered by Ollama.">
+    <title>NOVA | Personal AI Assistant</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090b14'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%237c3aed'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%2322d3ee'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles-new.css">
+    <link rel="stylesheet" href="nova.css">
 </head>
 <body>
-    <div class="app-container">
-        <div class="particle-field" aria-hidden="true">
-            <span class="particle particle-1"></span>
-            <span class="particle particle-2"></span>
-            <span class="particle particle-3"></span>
-            <span class="particle particle-4"></span>
-            <span class="particle particle-5"></span>
-            <span class="particle particle-6"></span>
-            <span class="particle particle-7"></span>
-            <span class="particle particle-8"></span>
-            <span class="particle particle-9"></span>
-            <span class="particle particle-10"></span>
-            <span class="particle particle-11"></span>
-            <span class="particle particle-12"></span>
-            <span class="particle particle-13"></span>
-            <span class="particle particle-14"></span>
-            <span class="particle particle-15"></span>
-            <span class="particle particle-16"></span>
-        </div>
-
-        <!-- Ambient Background Glows -->
-        <div class="bg-glow bg-glow-1"></div>
-        <div class="bg-glow bg-glow-2"></div>
-        <div class="bg-glow bg-glow-3"></div>
-
-        <!-- Header Area -->
-        <header class="app-header">
-            <div class="brand-logo">
-                <div class="logo-orb"></div>
-                <span class="brand-name">NOVA</span>
-                <span class="brand-badge">GEMINI 2.5</span>
-            </div>
-            
-            <div class="header-actions">
-                <button id="theme-btn" class="icon-btn" title="Toggle Theme (Coming Soon)" disabled>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                </button>
-                <button id="settings-toggle-btn" class="btn btn-secondary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    Settings
+    <div class="nova-app" id="nova-app">
+        <aside class="sidebar" id="sidebar" aria-label="Conversation sidebar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <rect x="4" y="4" width="32" height="32" rx="12" fill="url(#brand-gradient)"/>
+                        <path d="M12 25V15h2.5l7 7v-7H24v10h-2.5l-7-7v7H12Z" fill="white"/>
+                        <defs><linearGradient id="brand-gradient" x1="4" y1="4" x2="36" y2="36"><stop stop-color="#35D6F5"/><stop offset="1" stop-color="#8759F5"/></linearGradient></defs>
+                    </svg>
+                </span>
+                <span class="brand-name">NOVA<small>PERSONAL AI</small></span>
+                <button class="icon-button mobile-sidebar-close" id="sidebar-close" type="button" aria-label="Close sidebar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg>
                 </button>
             </div>
-        </header>
 
-        <!-- Main Body -->
-        <main class="app-main">
-            <!-- Left Panel: Chat Transcript & Feedbacks -->
-            <section class="chat-section">
-                <div class="section-card chat-card glass">
-                    <div class="card-header">
-                        <div class="header-indicator">
-                            <span class="pulse-indicator status-dot green"></span>
-                            <span id="connection-status">Operational</span>
-                        </div>
-                        <div class="chat-actions">
-                            <button id="clear-chat-btn" class="icon-btn-secondary" title="Clear conversation">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                            </button>
-                        </div>
-                    </div>
+            <button class="new-chat-button" id="new-chat-button" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>New conversation</span>
+                <span class="shortcut">Ctrl K</span>
+            </button>
 
-                    <!-- Chat conversation timeline -->
-                    <div id="chat-messages" class="chat-messages">
-                        <!-- Welcome Message -->
-                        <div class="message system-msg">
-                            <div class="msg-avatar">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-avatar"><path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z"/><path d="M12 6v12"/><path d="M8 10h8"/></svg>
-                            </div>
-                            <div class="msg-bubble">
-                                <p>Hello! I'm NOVA, your AI assistant.<br>How can I help you today?</p>
-                            </div>
-                        </div>
-                    </div>
+            <div class="history-heading">YOUR CONVERSATIONS</div>
+            <nav class="conversation-list" id="conversation-list" aria-label="Chat history"></nav>
+            <p class="history-empty" id="history-empty">Your conversations will appear here.</p>
 
-                    <form id="chat-input-form" class="chat-input-form" autocomplete="off">
-                        <div id="image-preview" class="image-preview hidden">
-                            <img id="image-preview-thumb" alt="Selected upload preview">
-                            <div class="image-preview-meta">
-                                <span id="image-preview-name">Selected image</span>
-                                <small>Ask NOVA about this photo</small>
-                            </div>
-                            <button id="remove-image-btn" type="button" class="icon-btn-secondary" title="Remove image">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            </button>
-                        </div>
-                        <div class="chat-input-shell">
-                            <input id="image-upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-                            <button id="image-upload-btn" type="button" class="attach-btn" title="Upload photo">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="icon-sm"><path d="M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 1 1-2.83-2.83l8.49-8.48"/></svg>
-                            </button>
-                            <input id="chat-input" type="text" placeholder="Message NOVA..." aria-label="Message NOVA">
-                            <button id="chat-send-btn" type="submit" class="send-btn" title="Send message">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="icon-sm"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Live Real-Time Recognition Overlay -->
-                    <div id="live-transcript-bar" class="live-transcript-bar hidden">
-                        <div class="live-indicator">
-                            <span class="live-dot"></span>
-                            <span>Listening:</span>
-                        </div>
-                        <p id="live-transcript-text" class="live-text">...</p>
-                    </div>
+            <div class="sidebar-footer">
+                <div class="privacy-note">
+                    <span class="privacy-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <span><strong>Private by design</strong><small>Chats are stored with this app</small></span>
                 </div>
-            </section>
+                <button class="sidebar-settings" id="settings-button" type="button">
+                    <img class="settings-avatar robot-thumb" src="assets/nova-robot.svg" alt="">
+                    <span class="settings-label"><strong>NOVA Assistant</strong><small>Local AI · Ollama</small></span>
+                    <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+            </div>
+        </aside>
 
-            <!-- Right Panel: The Visualizer & Mic Controls -->
-            <section class="assistant-section">
-                <!-- Visualizer Wrapper -->
-                <div class="visualizer-wrapper">
-                    <div class="hud-column-line line-left"></div>
-                    <div class="hud-column-line line-right"></div>
-                    <div class="robot-speech-bubble">
-                        <p>Hello! <span aria-hidden="true">👋</span><br>I'm NOVA, your AI assistant.<br>How can I help you today?</p>
-                    </div>
-                    <div class="robot-platform" aria-hidden="true"></div>
-                    <img class="nova-robot" src="assets/nova-robot.svg" alt="NOVA robot assistant">
-                    <div class="robot-face-activity" aria-hidden="true">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-                    <div class="robot-lips" aria-hidden="true">
-                        <span class="lip upper-lip"></span>
-                        <span class="lip lower-lip"></span>
-                    </div>
-                    <div class="robot-listen-aura" aria-hidden="true"></div>
-                    
-                    <!-- The Interactive Orb / Robot Core -->
-                    <div id="assistant-orb" class="assistant-orb state-idle">
-                        <!-- Shifting Fluid Meshes Inside the Orb -->
-                        <div class="orb-layer orb-bg"></div>
-                        <div class="orb-layer orb-mesh-1"></div>
-                        <div class="orb-layer orb-mesh-2"></div>
-                        <div class="orb-layer orb-glow"></div>
-                        
-                        <!-- Core Icon / Status symbol inside the orb -->
-                        <div class="orb-core">
-                            <svg id="mic-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mic-svg"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-                            <svg id="think-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="think-svg hidden"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg>
-                            <svg id="speak-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="speak-svg hidden"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                        </div>
-                    </div>
-                    
-                    <!-- Dynamic Wave Visualizer (shows during active talking or speaking) -->
-                    <div id="audio-wave-container" class="audio-wave-container hidden">
-                        <div class="wave-bar bar-1"></div>
-                        <div class="wave-bar bar-2"></div>
-                        <div class="wave-bar bar-3"></div>
-                        <div class="wave-bar bar-4"></div>
-                        <div class="wave-bar bar-5"></div>
-                        <div class="wave-bar bar-6"></div>
-                        <div class="wave-bar bar-7"></div>
-                        <div class="wave-bar bar-8"></div>
-                        <div class="wave-bar bar-9"></div>
-                    </div>
+        <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+
+        <main class="main-panel">
+            <header class="topbar">
+                <div class="topbar-leading">
+                    <button class="icon-button mobile-menu-button" id="sidebar-open" type="button" aria-label="Open conversation history">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <span class="breadcrumb">Workspace <span>/</span> <strong id="conversation-title">New conversation</strong></span>
                 </div>
-
-                <!-- Control Buttons and Status Text -->
-                <div class="assistant-controls">
-                    <h2 id="assistant-status" class="status-title">NOVA Ready</h2>
-                    <p id="assistant-instruction" class="status-description">Click the orb or press Spacebar to start</p>
-                    
-                    <div class="action-row">
-                        <button id="mic-trigger-btn" class="action-btn circle-btn main-action mic-button" title="Start Listening (Spacebar)">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-icon"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-                        </button>
-                        
-                        <button id="tts-interrupt-btn" class="action-btn circle-btn secondary-action hidden" title="Stop Assistant Speaking">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-icon"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/></svg>
-                        </button>
-
-                        <button id="tts-mute-btn" class="action-btn circle-btn secondary-action" title="Mute/Unmute Speech Response">
-                            <svg id="volume-up-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                            <svg id="volume-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon hidden"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-                        </button>
+                <div class="topbar-actions">
+                    <span class="header-orb" id="header-orb" data-state="idle" aria-hidden="true"><i></i><b></b><b></b><em></em></span>
+                    <div class="connection-status" id="connection-status" data-status="checking" role="status" aria-live="polite">
+                        <span class="status-dot"></span><span id="connection-label">Checking local AI</span>
                     </div>
-                </div>
-            </section>
-        </main>
-
-        <!-- Glassmorphic Settings Modal -->
-        <div id="settings-modal" class="modal-overlay hidden">
-            <div class="modal-container glass">
-                <div class="modal-header">
-                    <h3>NOVA Configuration</h3>
-                    <button id="settings-close-btn" class="icon-btn-secondary">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <button class="icon-button topbar-settings" id="topbar-settings-button" type="button" aria-label="Settings" title="Settings">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg>
                     </button>
                 </div>
-                
-                <div class="modal-body">
-                    <!-- API Configurations -->
-                    <div class="settings-group">
-                        <label class="group-title">AI API Configuration</label>
-                        <div class="input-wrapper">
-                            <label for="provider-select">AI Provider</label>
-                            <select id="provider-select">
-                                <option value="gemini" selected>Google Gemini</option>
-                                <option value="groq">Groq</option>
-                            </select>
-                        </div>
+            </header>
 
-                        <div class="input-wrapper">
-                            <label for="api-key-input">Gemini API Key</label>
-                            <div class="password-field">
-                                <input type="password" id="api-key-input" placeholder="Enter your Gemini API key..." autocomplete="off">
-                                <button type="button" id="toggle-key-visibility" class="inner-icon-btn">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                </button>
-                            </div>
-                            <span class="input-hint">Your key is stored strictly locally in your browser. Get one from <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a>.</span>
-                        </div>
-
-                        <div class="input-wrapper">
-                            <label for="model-select">Gemini AI Model</label>
-                            <select id="model-select">
-                                <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (Default - Ultra Fast)</option>
-                                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Analytical & Advanced)</option>
-                                <option value="gemini-1.5-flash">Gemini 1.5 Flash (Legacy)</option>
-                            </select>
-                        </div>
-
-                        <div class="input-wrapper">
-                            <label for="groq-api-key-input">Groq API Key</label>
-                            <div class="password-field">
-                                <input type="password" id="groq-api-key-input" placeholder="Enter your Groq API key..." autocomplete="off">
-                                <button type="button" id="toggle-groq-key-visibility" class="inner-icon-btn">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                </button>
-                            </div>
-                            <span class="input-hint">Your key is stored locally in this browser. Get one from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.</span>
-                        </div>
-
-                        <div class="input-wrapper">
-                            <label for="groq-model-select">Groq AI Model</label>
-                            <select id="groq-model-select">
-                                <option value="llama-3.3-70b-versatile" selected>Llama 3.3 70B Versatile (Default)</option>
-                                <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant (Fast)</option>
-                                <option value="meta-llama/llama-4-scout-17b-16e-instruct">Llama 4 Scout Vision (Photos)</option>
-                            </select>
-                        </div>
+            <section class="conversation-view" id="conversation-view" aria-label="Conversation">
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-orb" id="welcome-orb" aria-hidden="true">
+                        <span class="orb-core"></span><span class="orb-eye orb-eye-left"></span><span class="orb-eye orb-eye-right"></span><span class="orb-mouth"></span>
                     </div>
-
-                    <!-- Voice Settings -->
-                    <div class="settings-group">
-                        <label class="group-title">Voice Synthesis Configuration</label>
-
-                        <div class="input-wrapper">
-                            <label for="language-select">Speech Language</label>
-                            <select id="language-select">
-                                <option value="en-US" selected>English (US)</option>
-                                <option value="en-IN">English (India)</option>
-                                <option value="en-GB">English (UK)</option>
-                                <option value="hi-IN">Hindi (India)</option>
-                                <option value="ml-IN">Malayalam (India)</option>
-                                <option value="ta-IN">Tamil (India)</option>
-                                <option value="te-IN">Telugu (India)</option>
-                                <option value="kn-IN">Kannada (India)</option>
-                                <option value="bn-IN">Bengali (India)</option>
-                                <option value="mr-IN">Marathi (India)</option>
-                                <option value="gu-IN">Gujarati (India)</option>
-                                <option value="ur-IN">Urdu (India)</option>
-                                <option value="es-ES">Spanish</option>
-                                <option value="fr-FR">French</option>
-                                <option value="de-DE">German</option>
-                                <option value="ar-SA">Arabic</option>
-                                <option value="ja-JP">Japanese</option>
-                                <option value="ko-KR">Korean</option>
-                                <option value="zh-CN">Chinese (Mandarin)</option>
-                            </select>
-                            <span class="input-hint">Speech recognition language depends on your browser. Chrome/Edge usually work best.</span>
-                        </div>
-
-                        <div class="input-wrapper">
-                            <label for="response-language-select">Reply Language</label>
-                            <select id="response-language-select">
-                                <option value="auto" selected>Auto - reply in my language</option>
-                                <option value="en-US">English</option>
-                                <option value="hi-IN">Hindi</option>
-                                <option value="ml-IN">Malayalam</option>
-                                <option value="ta-IN">Tamil</option>
-                                <option value="te-IN">Telugu</option>
-                                <option value="kn-IN">Kannada</option>
-                                <option value="bn-IN">Bengali</option>
-                                <option value="mr-IN">Marathi</option>
-                                <option value="gu-IN">Gujarati</option>
-                                <option value="ur-IN">Urdu</option>
-                                <option value="es-ES">Spanish</option>
-                                <option value="fr-FR">French</option>
-                                <option value="de-DE">German</option>
-                                <option value="ar-SA">Arabic</option>
-                                <option value="ja-JP">Japanese</option>
-                                <option value="ko-KR">Korean</option>
-                                <option value="zh-CN">Chinese (Mandarin)</option>
-                            </select>
-                            <span class="input-hint">Use Auto for mixed conversations, or force NOVA to always reply in one language.</span>
-                        </div>
-                        
-                        <div class="input-wrapper">
-                            <label for="voice-select">Speech Output Voice</label>
-                            <select id="voice-select">
-                                <option value="default">Default System Voice</option>
-                            </select>
-                            <span class="input-hint">Natural voices depend on your operating system and browser features.</span>
-                        </div>
-
-                        <div class="slider-row">
-                            <div class="input-wrapper half-width">
-                                <label for="rate-slider">Speech Speed (<span id="rate-value">1.0</span>x)</label>
-                                <input type="range" id="rate-slider" min="0.5" max="2.0" step="0.1" value="1.0">
-                            </div>
-                            <div class="input-wrapper half-width">
-                                <label for="pitch-slider">Speech Pitch (<span id="pitch-value">1.0</span>)</label>
-                                <input type="range" id="pitch-slider" min="0.5" max="1.5" step="0.1" value="1.0">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Assistant Customization -->
-                    <div class="settings-group">
-                        <label class="group-title">Assistant Personality & Behavior</label>
-                        
-                        <div class="input-wrapper">
-                            <label for="system-instruction-input">System Instructions (Personality)</label>
-                            <textarea id="system-instruction-input" rows="3" placeholder="Define how NOVA speaks to you..."></textarea>
-                            <span class="input-hint">Pro-Tip: Instructing NOVA to be "concise and brief (1-3 sentences)" yields the best voice experience.</span>
-                        </div>
-
-                        <div class="slider-row">
-                            <div class="input-wrapper half-width">
-                                <label for="temp-slider">Creativity (Temp: <span id="temp-value">0.7</span>)</label>
-                                <input type="range" id="temp-slider" min="0.0" max="1.5" step="0.1" value="0.7">
-                            </div>
-                            <div class="input-wrapper half-width centered-checkbox">
-                                <label class="checkbox-container">
-                                    <input type="checkbox" id="safe-search-checkbox" checked>
-                                    <span class="checkmark"></span>
-                                    Enable Safety Filter
-                                </label>
-                            </div>
-                        </div>
+                    <p class="welcome-eyebrow">YOUR LOCAL AI COMPANION</p>
+                    <h1>How can I help you today?</h1>
+                    <p class="welcome-description">Ask a question, explore an idea, or learn something new.<br>NOVA is here to make it simple.</p>
+                    <div class="suggestion-grid">
+                        <button class="suggestion-card" type="button" data-prompt="Explain photosynthesis in simple terms.">
+                            <span class="suggestion-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v2m0 14v2M5.6 5.6 7 7m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4 7 17m10-10 1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></span>
+                            <span><strong>Explain a concept</strong><small>Make a tricky topic easy</small></span>
+                            <svg class="suggestion-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                        </button>
+                        <button class="suggestion-card" type="button" data-prompt="Help me solve 24 × 17 and show the steps.">
+                            <span class="suggestion-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></span>
+                            <span><strong>Work through a problem</strong><small>Math, logic, and more</small></span>
+                            <svg class="suggestion-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                        </button>
+                        <button class="suggestion-card" type="button" data-prompt="Show me a beginner-friendly Python example that uses a for loop.">
+                            <span class="suggestion-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg></span>
+                            <span><strong>Learn something new</strong><small>Friendly beginner explanations</small></span>
+                            <svg class="suggestion-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                        </button>
+                        <button class="suggestion-card" type="button" data-prompt="Help me plan a calm and productive day.">
+                            <span class="suggestion-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3m0 12v3M4.6 4.6l2.1 2.1m8.6 8.6 2.1 2.1M3 12h3m12 0h3M4.6 19.4l2.1-2.1m8.6-8.6 2.1-2.1"/><circle cx="12" cy="12" r="4"/></svg></span>
+                            <span><strong>Everyday help</strong><small>Make a plan or get an idea</small></span>
+                            <svg class="suggestion-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                        </button>
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <button id="settings-reset-btn" class="btn btn-secondary">Reset Defaults</button>
-                    <button id="settings-save-btn" class="btn btn-primary">Save Settings</button>
+                <div class="message-list" id="message-list" aria-live="polite" aria-relevant="additions text"></div>
+                <div class="thinking-indicator hidden" id="thinking-indicator" aria-live="polite">
+                    <span class="thinking-avatar">N</span>
+                    <span class="thinking-dots"><i></i><i></i><i></i></span>
+                    <span>Thinking</span>
                 </div>
-            </div>
-        </div>
+            </section>
 
-        <!-- System Notification Toast -->
-        <div id="toast" class="toast hidden">
-            <span id="toast-message">Configuration Saved!</span>
-        </div>
+            <footer class="composer-area">
+                <form class="composer" id="composer-form">
+                    <textarea id="message-input" rows="1" placeholder="Message NOVA..." aria-label="Message NOVA" maxlength="8000"></textarea>
+                    <div class="composer-bottom">
+                        <div class="composer-hint"><span class="sparkle">✦</span> NOVA can make mistakes. Check important information.</div>
+                        <div class="composer-actions">
+                            <button class="voice-button" id="mic-button" type="button" title="Start voice input" aria-label="Start voice input">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8"/></svg>
+                            </button>
+                            <button class="voice-button stop-speaking hidden" id="stop-speaking" type="button" title="Stop speaking" aria-label="Stop speaking">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                            </button>
+                            <button class="send-button" id="send-button" type="submit" title="Send message" aria-label="Send message">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 14-7-5 14-3-6-6-1Z"/><path d="m11 13 3-3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <div class="voice-feedback hidden" id="voice-feedback" role="status" aria-live="polite">
+                    <span class="listening-pulse"></span><span id="voice-feedback-text">Listening...</span>
+                    <button type="button" id="cancel-listening">Cancel</button>
+                </div>
+            </footer>
+        </main>
     </div>
 
-    <!-- Core App Logic -->
-    <script src="script.js"></script>
-    <footer class="footer glass">
-      © <span id="year"></span> NOVA AI. All rights reserved.
-    </footer>
-    <script>
-      document.getElementById('year').innerText = new Date().getFullYear();
-    </script>
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+        <form method="dialog" class="settings-card" id="settings-form">
+            <div class="settings-heading">
+                <div><p class="settings-eyebrow">PREFERENCES</p><h2 id="settings-title">Settings</h2></div>
+                <button class="icon-button" id="close-settings" type="button" aria-label="Close settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <p class="settings-intro">Personalize NOVA's voice. These preferences are saved in this browser.</p>
+            <label class="setting-row"><span><strong>Speak responses</strong><small>Read NOVA's replies aloud</small></span><input id="speech-enabled" type="checkbox" checked></label>
+            <label class="setting-field" for="speech-language"><span>Speech language</span>
+                <select id="speech-language">
+                    <option value="en-US">English (US)</option><option value="en-IN">English (India)</option><option value="en-GB">English (UK)</option>
+                    <option value="hi-IN">Hindi</option><option value="ml-IN">Malayalam</option><option value="ta-IN">Tamil</option>
+                    <option value="te-IN">Telugu</option><option value="kn-IN">Kannada</option><option value="bn-IN">Bengali</option>
+                    <option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="ur-IN">Urdu</option>
+                    <option value="es-ES">Spanish</option><option value="pt-BR">Portuguese</option><option value="fr-FR">French</option>
+                    <option value="de-DE">German</option><option value="it-IT">Italian</option><option value="nl-NL">Dutch</option>
+                    <option value="ru-RU">Russian</option><option value="el-GR">Greek</option><option value="th-TH">Thai</option>
+                    <option value="vi-VN">Vietnamese</option><option value="ms-MY">Malay</option><option value="ar-SA">Arabic</option>
+                    <option value="ja-JP">Japanese</option><option value="ko-KR">Korean</option><option value="zh-CN">Chinese</option>
+                </select>
+            </label>
+            <label class="setting-field" for="speech-voice"><span>Voice</span><select id="speech-voice"><option value="">Default system voice</option></select></label>
+            <label class="setting-field range-setting" for="speech-rate"><span>Speaking speed <output id="speech-rate-value">1.0×</output></span>
+                <input id="speech-rate" type="range" min="0.7" max="1.4" step="0.1" value="1">
+            </label>
+            <label class="setting-field range-setting" for="speech-pitch"><span>Voice pitch <output id="speech-pitch-value">1.0</output></span>
+                <input id="speech-pitch" type="range" min="0.7" max="1.4" step="0.1" value="1">
+            </label>
+            <div class="settings-note"><span class="status-dot"></span><span>AI runs locally through Ollama. No paid API key is needed.</span></div>
+            <div class="settings-actions">
+                <button class="secondary-button" id="close-settings-footer" type="button">Close</button>
+                <button class="primary-button" id="save-settings" type="button">Save preferences</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="script.js" defer></script>
 </body>
 </html>
